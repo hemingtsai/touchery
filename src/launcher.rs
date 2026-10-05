@@ -25,16 +25,15 @@ pub const NEW_INSTANCE_PREFIX: &str = "@";
 /// Placeholder of the search field.
 const QUERY_PLACEHOLDER: &str = "搜索应用；@ 新窗口；! 切换窗口；> 调用插件";
 
-/// Set once the permission prompt has been shown, so using `!` cannot nag.
-static PERMISSION_ASKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Shown while the Screen Recording permission is missing.
+const WINDOW_PERMISSION_ROW: &str = "授予「屏幕录制」权限：读取窗口标题（授权后需重启；已授权仍无效时，先在系统设置里移除 Touchery 再重新授权）";
 
 /// Shown while the query carries the new-instance prefix.
 const NEW_INSTANCE_PLACEHOLDER: &str =
     "新窗口模式：回车用 open -n 启动新实例（拒绝多开的应用会忽略）";
 
 /// Shown instead when macOS refuses to hand out window titles.
-const WINDOW_PLACEHOLDER: &str =
-    "窗口标题不可见（列表末尾可申请「屏幕录制」权限，授权后重启）——现在只能按应用切换";
+const WINDOW_PLACEHOLDER: &str = "窗口标题不可见——按应用切换中；列表末尾可申请「屏幕录制」权限，已授权仍无效时需在系统设置里移除后重新授权";
 
 /// What a query is routed to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,6 +41,27 @@ pub enum QueryMode {
     Apps,
     Plugins,
     Windows,
+}
+
+/// Ask for the Screen Recording permission at most once per version.
+///
+/// Not once per process: the grant survives restarts of the same build, so
+/// asking again on every launch would only nag. After an update the prompt is
+/// worth showing again, because an ad-hoc signed build loses the grant when its
+/// code signature changes.
+fn ask_for_screen_recording_once() {
+    if crate::windows::screen_recording_allowed() {
+        return;
+    }
+    if crate::config::Config::load().permission_asked == crate::plugins::APP_VERSION {
+        return;
+    }
+    crate::windows::request_screen_recording();
+    if let Err(e) = crate::config::modify(|config| {
+        config.permission_asked = crate::plugins::APP_VERSION.to_string();
+    }) {
+        eprintln!("[windows] failed to remember the permission prompt: {e:#}");
+    }
 }
 
 /// Which permission rows the degraded window list offers, in the order to try
@@ -266,9 +286,7 @@ impl ListDelegate for LauncherDelegate {
         let text = match self.row_at(ix.row)? {
             Row::App(app_idx) => self.apps[*app_idx].display_name.clone(),
             Row::Window(window_idx) => self.windows[*window_idx].label(),
-            Row::WindowScreenRecording => {
-                "授予「屏幕录制」权限：读取窗口标题（授权后需重启 Touchery）".to_string()
-            }
+            Row::WindowScreenRecording => WINDOW_PERMISSION_ROW.to_string(),
             Row::WindowPermission => "授予「辅助功能」权限：精确切到某个窗口".to_string(),
             Row::Plugin {
                 plugin_label, item, ..
@@ -482,17 +500,8 @@ impl LauncherView {
             // Say which mode the next Enter will use in the search field
             // itself: `!` needs titles to be useful, `@` changes how the app is
             // started.
-            if mode == QueryMode::Windows
-                && untitled
-                && !crate::windows::screen_recording_allowed()
-                && !PERMISSION_ASKED.swap(true, Ordering::SeqCst)
-            {
-                // Titles are unavailable, which makes `!` an application
-                // switcher. Screen Recording is the permission that makes
-                // `CGWindowList` report them, so that is the one to ask for;
-                // macOS prompts at most once per application and wants a
-                // restart afterwards, both of which the row explains.
-                crate::windows::request_screen_recording();
+            if mode == QueryMode::Windows && untitled {
+                ask_for_screen_recording_once();
             }
             let placeholder = if mode == QueryMode::Windows && untitled {
                 WINDOW_PLACEHOLDER

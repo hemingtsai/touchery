@@ -101,6 +101,12 @@ pub struct Config {
     /// Scoring knobs for the launcher search; missing values keep the
     /// defaults, so an older config file stays valid.
     pub search: crate::search::SearchTuning,
+    /// Version of Touchery the Screen Recording prompt was last shown for.
+    ///
+    /// The permission is recorded against the binary's code signature, so an
+    /// ad-hoc signed build loses it on every update — asking once per version
+    /// is right, asking on every launch is not.
+    pub permission_asked: String,
     /// Support system input methods (Chinese, Japanese, …) in the launcher.
     ///
     /// The launcher panel never activates the application by itself, and macOS
@@ -123,6 +129,8 @@ impl Default for Config {
             // all, which is a worse surprise than the keyboard being taken for
             // as long as the launcher is open.
             ime: true,
+            // Never asked yet.
+            permission_asked: String::new(),
         }
     }
 }
