@@ -1,6 +1,6 @@
 # Touchery
 
-一个用 [GPUI](https://gpui.rs) + [gpui-component](https://github.com/longbridge/gpui-component) 构建的 macOS Spotlight 风格应用启动器。
+一个用 [GPUI](https://gpui.rs) + [gpui-component](https://github.com/longbridge/gpui-component) 构建的 macOS Spotlight 风格应用启动器。界面采用 zroutery 的 **Industrial Desktop** 设计语言：严格黑白灰、Noto Serif SC 宋体界面、0 圆角、细线分隔、无页面阴影。
 
 常驻后台、菜单栏闪电图标、全局热键唤起、模糊/拼音搜索本地化应用名，并内置 **LuaJIT 插件系统**（支持二级输入）。
 
@@ -120,7 +120,7 @@ cargo build --release
 
 - **通用**：「登录时自动启动」开关（写入/移除用户 LaunchAgent；关闭时只删除 plist，下次登录不再启动，当前进程继续运行；移动应用位置后需重新开启）、「仅搜索应用程序」开关（只索引 Application 文件夹内的应用，排除系统深处的 helper，下次唤起生效）；「输入法支持」开关（是否为了系统输入法临时取得前台，详见「启动器」一节的「输入法」）
 - **快捷键**：点击按钮进入录制态 → 按下任意组合键（至少一个修饰键 ⌘/⌥/⌃）→ 即时注册生效并保存；若被其他应用占用则显示错误并恢复原快捷键；`Esc` 或再点按钮取消录制
-- **主题**：列出内置主题与 `themes` 目录下所有 `.lua` 主题，点击即时切换并持久化
+- **主题**：列出内置的 Industrial Desktop（随系统深浅色）与 `themes` 目录下所有 `.lua` 主题，点击即时切换并持久化
 - **仅搜索应用程序**：开启后索引范围限定在 Application 文件夹内的用户级应用（排除系统深处的 helper），并支持 `/` 分段的路径层级搜索；不影响插件路由（下次唤起启动器生效）
 - **搜索**：七个滑块（单/双/三字符及以上阈值、中段命中权重、换位罚分、bundle 名称权重、习惯加成上限），拖动即时生效并写入配置，另有「恢复默认」
 - **使用记录**：列出习惯最强的 10 个应用（启动次数 · 上次使用），「清除使用记录」会清空内存与 `usage.json`；导航项右侧显示已记录的条数
@@ -292,6 +292,8 @@ cp examples/hello.lua ~/Library/Application\ Support/touchery/plugins/
 
 放入 `.lua` 文件后**重启应用**加载，然后在控制面板「主题」区域点击选择。
 
+内置主题名为 **Industrial Desktop**，亮暗色随系统切换；界面字体 Noto Serif SC 随二进制打包（SIL OFL 1.1）。设计令牌与实现映射见 [`DESIGN.md`](DESIGN.md)。
+
 ### 文件格式
 
 亮暗色定义在**同一个文件**中；文件必须 `return` 一个 table：
@@ -301,14 +303,21 @@ return {
     name = "暖色纸感",   -- 可选，控制面板显示名（缺省用文件名）
 
     light = {            -- 系统浅色外观时生效
-        card_bg        = "#faf6efF2",
-        text_primary   = "#2b2620",
-        accent_error   = "#c2452d",
+        bg             = "#f4efe6",
+        surface        = "#faf6ef",
+        surface_muted  = "#efe8dc",
+        line           = "#2b2620",
+        text           = "#2b2620",
+        text_2         = "#5a5044",
+        muted          = "#7a7163",
+        danger         = "#c2452d",
         -- ...其余键见下表
     },
 
     dark = {             -- 系统深色外观时生效
-        card_bg        = "#241f1aF0",
+        bg             = "#201b16",
+        surface        = "#241f1a",
+        text           = "#ede5d8",
         -- 未定义的键回退到内置暗色主题
     },
 }
@@ -327,17 +336,21 @@ return {
 
 | 键 | 用途 |
 |---|---|
-| `card_bg` | 启动器卡片背景 |
-| `card_border` | 启动器卡片边框 |
-| `panel_bg` | 控制面板背景 |
-| `row_bg` | 列表行 / 悬停高亮背景 |
-| `input_bg` | 输入框背景 |
-| `input_border` | 输入框边框 |
-| `text_primary` | 主文字 |
-| `text_secondary` | 次要文字 / 提示 |
-| `accent_info` | 信息蓝（录制态边框、当前项标记） |
-| `accent_ok` | 成功绿（插件运行状态） |
-| `accent_error` | 错误红（失败提示） |
+| `bg` | 控制面板 / 页面底色 |
+| `surface` | 启动器卡片与控件平面 |
+| `surface_muted` | 只读输入、快捷键显示与次级表面 |
+| `hover` | 行与导航的悬停底色 |
+| `selected` | 列表与导航的扁平选中底色 |
+| `line` | 结构线、控件描边与强调文字（默认主题中与文字同色） |
+| `line_muted` | 行分隔线等弱分隔 |
+| `text` | 主文字 |
+| `text_2` | 次级文字 |
+| `muted` | 提示、元数据与占位符 |
+| `link` | 链接与文字操作 |
+| `primary` / `primary_hover` / `on_primary` | 主操作填充、悬停与前景 |
+| `ok` / `warn` / `danger` | 成功、警告与错误状态 |
+
+旧版主题键继续兼容，并映射到新语义：`card_bg → surface`、`card_border`/`input_border → line`、`panel_bg → bg`、`row_bg`/`input_bg → surface_muted`、`hover_bg → hover`、`text_primary → text`、`text_secondary → text_2`、`accent_info → link`、`accent_ok → ok`、`accent_error → danger`。新主题建议直接使用上表的新键；内置主题不使用任何色相，颜色只用于状态标识。
 
 示例参见 [`examples/theme_example.lua`](examples/theme_example.lua)。
 
@@ -367,10 +380,11 @@ src/
 │                 # 二级输入模式状态机、插件后台查询合并
 ├── ui_settings.rs# 控制面板：observe_keystrokes 快捷键录制、插件开关、主题选择
 ├── plugins.rs    # PluginManager：mlua(luajit+vendored) 加载/卸载、指令预算 hook
-├── themes.rs     # Lua 主题：加载/解析/回退解析，按系统外观每帧解析调色板
+├── themes.rs     # Industrial Desktop 调色板、Lua 主题加载/兼容、gpui-component 主题桥接
 └── ui_theme.rs   # 窗口尺寸常量
 examples/hello.lua  # 示例插件
 examples/gen_icon.rs# 应用图标光栅化工具（打包用）
+assets/fonts/    # 随二进制打包的 Noto Serif SC（SIL OFL 1.1）
 scripts/build_dmg.sh# DMG 打包脚本
 ```
 
@@ -379,7 +393,9 @@ scripts/build_dmg.sh# DMG 打包脚本
 - **热键 manager 保活**：`GlobalHotKeyManager` 存入 GPUI Global；换键复用同一 manager（unregister→register），避免重复创建失败
 - **窗口生命周期（方案 A）**：热键触发时创建窗口、关闭时销毁；应用索引常驻内存，唤起开销 ~10ms 无感知
 - **窗口内自毁**：事件回调中直接 `window.remove_window()` 并清除句柄，避免嵌套 `handle.update` 静默失败
-- **透明窗口**：Root 包装保留（gpui-component 内部强依赖），但把全局主题背景设为 alpha=0；并用 FFI `[NSWindow setHasShadow:NO]` 关闭原生阴影，防止透明区域显形
+- **透明窗口**：Root 包装保留（gpui-component 内部强依赖），组件主题配置里的背景固定为 alpha=0，因此切换深浅色也不会填满启动器的透明窗口；并用 FFI `[NSWindow setHasShadow:NO]` 关闭原生阴影，防止透明区域显形
+- **启动器原生直角**：启动器打开后，把它 `NSPanel` 的四个原生圆角半径设为近 0，避免系统在 GPUI 卡片之外再次裁出圆角；设置窗口继续使用 macOS 原生窗口圆角与标题栏
+- **设计系统单一来源**：`themes::Palette` 同时驱动自绘界面与 gpui-component 控件；默认主题为 Industrial Desktop，旧版 Lua 颜色键映射到新语义后继续生效
 - **键盘接管**：↑/↓ 利用单行 Input 未处理的 MoveUp/MoveDown 绑定落到 raw key listener 的特性接管方向键；快捷键录制使用 `observe_keystrokes` 全局观察者，无视焦点与组件绑定
 - **二级输入不缩放窗口**：macOS 无法运行时移动窗口原点，缩高会导致顶边跳位；改为卡片自适应 + 关闭原生阴影
 

@@ -96,27 +96,21 @@ fn main() {
     Application::new().with_assets(Assets).run(|cx| {
         gpui_component::init(cx);
 
+        // The Industrial Desktop UI face. Delivered with the binary so the
+        // control panel and launcher look the same on every Mac, without
+        // requiring the font to be installed system-wide.
+        cx.text_system()
+            .add_fonts(vec![
+                Cow::Borrowed(include_bytes!("../assets/fonts/NotoSerifSC-Regular.ttf")),
+                Cow::Borrowed(include_bytes!("../assets/fonts/NotoSerifSC-SemiBold.ttf")),
+            ])
+            .expect("failed to load Noto Serif SC");
+        themes::configure_gpui_components(cx);
+
         // Root paints the theme background over the whole window; make it
         // fully transparent so the launcher card floats over a clear window.
         // The control panel paints its own opaque background and is unaffected.
         gpui_component::Theme::global_mut(cx).background = gpui::hsla(0.0, 0.0, 0.0, 0.0);
-
-        // Override gpui-component's light-mode list hover color.
-        // The default #f5f5f5 is nearly identical to our card_bg (#f5f5f8),
-        // making hover invisible. Patch the stored light-theme config so the
-        // override persists across light/dark switches.
-        {
-            use gpui_component::Theme;
-            let theme = Theme::global_mut(cx);
-            let mut light = (*theme.light_theme).clone();
-            light.colors.list_hover = Some("#e2e2e6FF".into());
-            theme.light_theme = std::rc::Rc::new(light);
-            // Immediately re-apply so the current frame picks it up.
-            if !theme.is_dark() {
-                let cfg = theme.light_theme.clone();
-                theme.apply_config(&cfg);
-            }
-        }
 
         // Load user Lua themes (~/Library/Application Support/touchery/themes).
         themes::init(cx);
@@ -481,6 +475,7 @@ fn toggle_launcher(cx: &mut App) {
     // would outline the entire invisible window rectangle. Turn it off —
     // the card draws its own CSS shadow.
     disable_launcher_shadow();
+    square_launcher_window_corners();
 
     // Opening a window can shuffle key status around; only a blur *after* this
     // point should dismiss the launcher, so drop anything raised while it was
@@ -879,6 +874,58 @@ fn disable_launcher_shadow() {
                 continue;
             }
             let _: () = msg_send![window, setHasShadow: NO];
+        }
+    }
+}
+
+/// Make the launcher's native panel square-cornered.
+///
+/// macOS rounds `NSWindow` corners in the window server, outside the view
+/// hierarchy, so GPUI's radius tokens cannot reach them. `_setCornerRadius:`
+/// treats 0 as "restore the system default"; setting the four radii to a
+/// negligible positive value (rather than exactly zero) is what actually
+/// squares the launcher panel. The control panel deliberately keeps the
+/// system's native rounded window frame and title bar.
+///
+/// Safety: standard NSApplication/NSWindow selectors plus the long-standing
+/// `NSViewCornerRadii` accessors, all null-checked. If the private surface is
+/// unavailable on a future macOS, the call is a no-op and the window simply
+/// keeps the system corner radius.
+fn square_launcher_window_corners() {
+    use objc::class;
+    use objc::msg_send;
+    use objc::runtime::Object;
+    use objc::sel;
+    use objc::sel_impl;
+
+    unsafe {
+        let app: *mut Object = msg_send![class!(NSApplication), sharedApplication];
+        if app.is_null() {
+            return;
+        }
+        let windows: *mut Object = msg_send![app, windows];
+        if windows.is_null() {
+            return;
+        }
+        let panel_class = &*class!(NSPanel);
+        let count: usize = msg_send![windows, count];
+        for index in 0..count {
+            let window: *mut Object = msg_send![windows, objectAtIndex: index];
+            if window.is_null() {
+                continue;
+            }
+            if !msg_send![window, isKindOfClass: panel_class] {
+                continue;
+            }
+            let radii: *mut Object = msg_send![window, _cornerRadii];
+            if radii.is_null() {
+                continue;
+            }
+            let _: () = msg_send![radii, setTopLeft: 0.001_f64];
+            let _: () = msg_send![radii, setTopRight: 0.001_f64];
+            let _: () = msg_send![radii, setBottomLeft: 0.001_f64];
+            let _: () = msg_send![radii, setBottomRight: 0.001_f64];
+            let _: () = msg_send![window, _setCornerRadii: radii];
         }
     }
 }

@@ -5,7 +5,6 @@ use gpui::prelude::*;
 use gpui::*;
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::slider::{Slider, SliderEvent, SliderState, SliderValue};
-use gpui_component::switch::Switch;
 use std::sync::Arc;
 
 /// Keys that are pure modifier presses and cannot form a hotkey by themselves.
@@ -335,7 +334,11 @@ impl SettingsView {
             .flex_shrink_0()
             .flex()
             .flex_col()
-            .gap_1()
+            .gap_2()
+            .pt_3()
+            .pb(px(14.0))
+            .border_b_1()
+            .border_color(pal.line_muted)
             .child(
                 div()
                     .flex()
@@ -344,23 +347,31 @@ impl SettingsView {
                     .gap_2()
                     .child(
                         div()
-                            .text_size(px(12.0))
-                            .text_color(pal.text_primary)
+                            .text_size(px(14.0))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(pal.text)
                             .child(label.to_string()),
                     )
                     .child(
                         div()
                             .flex_shrink_0()
                             .text_size(px(12.0))
-                            .text_color(pal.text_secondary)
+                            .font_family("Menlo")
+                            .text_color(pal.muted)
                             .child(value.to_string()),
                     ),
             )
-            .child(Slider::new(state).w_full())
+            .child(
+                Slider::new(state)
+                    .w_full()
+                    .rounded(px(0.))
+                    .bg(pal.primary)
+                    .text_color(pal.primary),
+            )
             .child(
                 div()
-                    .text_size(px(11.0))
-                    .text_color(pal.text_secondary)
+                    .text_size(px(12.0))
+                    .text_color(pal.muted)
                     .child(hint.to_string()),
             )
     }
@@ -493,46 +504,53 @@ impl SettingsView {
         div()
             .id(SharedString::from(format!("theme-row-{id}")))
             .flex_shrink_0()
+            .relative()
             .flex()
             .items_center()
             .gap_3()
-            .py_2()
-            .px_3()
-            .rounded_md()
+            .py_3()
+            .pl_3()
+            .pr_2()
             .overflow_hidden()
             .bg(if is_active {
-                pal.row_bg
+                pal.selected
             } else {
                 gpui::transparent_black()
             })
-            .border_1()
-            .border_color(if is_active {
-                pal.accent_info
-            } else {
-                pal.input_border
-            })
-            .hover(|s| s.bg(pal.hover_bg))
+            .border_b_1()
+            .border_color(pal.line_muted)
+            .hover(|s| s.bg(pal.hover))
             .cursor_pointer()
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .bottom_0()
+                    .left_0()
+                    .w(px(2.0))
+                    .bg(if is_active {
+                        pal.text
+                    } else {
+                        gpui::transparent_black()
+                    }),
+            )
             .child(
                 div().flex_1().min_w(px(0.)).overflow_hidden().child(
                     div()
-                        .text_size(px(13.0))
+                        .text_size(px(15.0))
+                        .font_weight(FontWeight::MEDIUM)
                         .whitespace_nowrap()
                         .truncate()
-                        .text_color(if is_active {
-                            pal.text_primary
-                        } else {
-                            pal.text_secondary
-                        })
+                        .text_color(if is_active { pal.text } else { pal.text_2 })
                         .child(label.to_string()),
                 ),
             )
             .child(
                 div()
                     .flex_shrink_0()
-                    .text_size(px(11.0))
+                    .text_size(px(12.0))
                     .whitespace_nowrap()
-                    .text_color(pal.accent_info)
+                    .text_color(pal.text)
                     .child(if is_active { "当前" } else { "" }),
             )
             .on_click(move |_, _, cx| {
@@ -797,11 +815,11 @@ impl SettingsView {
             "运行中".to_string()
         };
         let status_color = if plugin.error.is_some() {
-            pal.accent_error
+            pal.danger
         } else if plugin.enabled && plugin.loaded {
-            pal.accent_ok
+            pal.ok
         } else {
-            pal.text_secondary
+            pal.muted
         };
 
         // The location is what the installer, the toggle and the delete button
@@ -832,11 +850,10 @@ impl SettingsView {
             .flex()
             .items_center()
             .gap_3()
-            .py_2()
-            .px_3()
-            .rounded_md()
-            .bg(pal.row_bg)
+            .py_3()
             .overflow_hidden()
+            .border_b_1()
+            .border_color(pal.line_muted)
             .child(
                 // Name column: flex_1 so it shrinks instead of pushing the
                 // status/switch out of the row.
@@ -849,26 +866,28 @@ impl SettingsView {
                     .overflow_hidden()
                     .child(
                         div()
-                            .text_size(px(13.0))
+                            .text_size(px(15.0))
+                            .font_weight(FontWeight::MEDIUM)
                             .whitespace_nowrap()
                             .truncate()
-                            .text_color(pal.text_primary)
+                            .text_color(pal.text)
                             .child(title),
                     )
                     .child(
                         div()
                             .text_size(px(11.0))
+                            .font_family("Menlo")
                             .whitespace_nowrap()
                             .truncate()
-                            .text_color(pal.text_secondary)
+                            .text_color(pal.muted)
                             .child(location.clone()),
                     )
                     .children((!details.is_empty()).then(|| {
                         div()
-                            .text_size(px(11.0))
+                            .text_size(px(12.0))
                             .whitespace_nowrap()
                             .truncate()
-                            .text_color(pal.text_secondary)
+                            .text_color(pal.muted)
                             .child(details.clone())
                     })),
             );
@@ -878,8 +897,8 @@ impl SettingsView {
                 div()
                     .id(SharedString::from(format!("plugin-repo-{file_name}")))
                     .flex_shrink_0()
-                    .text_size(px(11.0))
-                    .text_color(pal.accent_info)
+                    .text_size(px(12.0))
+                    .text_color(pal.link)
                     .cursor_pointer()
                     .hover(|style| style.underline())
                     .on_click(move |_, _, cx: &mut App| {
@@ -905,8 +924,8 @@ impl SettingsView {
             div()
                 .id(SharedString::from(format!("plugin-reveal-{file_name}")))
                 .flex_shrink_0()
-                .text_size(px(11.0))
-                .text_color(pal.accent_info)
+                .text_size(px(12.0))
+                .text_color(pal.link)
                 .cursor_pointer()
                 .hover(|style| style.underline())
                 .on_click(move |_, _, cx: &mut App| {
@@ -931,7 +950,18 @@ impl SettingsView {
         row = row.child(
             Button::new(SharedString::from(format!("plugin-delete-{file_name}")))
                 .label(if armed { "确认删除" } else { "删除" })
-                .when(armed, |button| button.danger())
+                .compact()
+                .when(armed, |button| button.outline())
+                .when(!armed, |button| button.ghost())
+                .text_color(pal.danger)
+                .hover(|style| {
+                    let style = style.text_color(pal.danger);
+                    if armed {
+                        style.border_color(pal.danger)
+                    } else {
+                        style.bg(pal.hover)
+                    }
+                })
                 .on_click(cx.listener(move |view, _: &ClickEvent, _window, cx| {
                     view.request_delete(&delete_name, cx);
                 })),
@@ -942,47 +972,62 @@ impl SettingsView {
         row.child(
             div()
                 .flex_shrink_0()
-                .text_size(px(11.0))
-                .whitespace_nowrap()
-                .text_color(status_color)
-                .child(status_text),
+                .flex()
+                .items_center()
+                .gap_1()
+                .max_w(px(150.0))
+                .overflow_hidden()
+                .child(
+                    div()
+                        .size(px(6.0))
+                        .flex_shrink_0()
+                        .rounded_full()
+                        .bg(status_color),
+                )
+                .child(
+                    div()
+                        .text_size(px(12.0))
+                        .whitespace_nowrap()
+                        .truncate()
+                        .text_color(status_color)
+                        .child(status_text),
+                ),
         )
-        .child(
-            Switch::new(SharedString::from(format!("plugin-toggle-{file_name}")))
-                .flex_shrink_0()
-                .checked(plugin.enabled)
-                .on_click(move |checked: &bool, _window, cx| {
-                    let pm = crate::plugin_manager(cx);
-                    let checked = *checked;
-                    let file_name_for_task = file_name.clone();
-                    // Loading/unloading a plugin runs its Lua, so it must
-                    // not happen on the UI thread; the refresh timer above
-                    // picks up the outcome.
-                    cx.background_executor()
-                        .spawn(async move {
-                            let result = pm
-                                .lock()
-                                .unwrap_or_else(|e| e.into_inner())
-                                .set_enabled(&file_name_for_task, checked);
-                            if let Err(e) = result {
-                                eprintln!("[plugin] toggle failed: {e:#}");
-                            }
-                        })
-                        .detach();
-                    // Reflect the click immediately; a later refresh
-                    // corrects the row if the change did not stick.
-                    entity.update(cx, |view, cx| {
-                        if let Some(row) = view
-                            .plugin_rows
-                            .iter_mut()
-                            .find(|row| row.file_name == file_name)
-                        {
-                            row.enabled = checked;
+        .child(industrial_switch(
+            SharedString::from(format!("plugin-toggle-{file_name}")),
+            plugin.enabled,
+            pal,
+            move |checked, _window, cx| {
+                let pm = crate::plugin_manager(cx);
+                let file_name_for_task = file_name.clone();
+                // Loading/unloading a plugin runs its Lua, so it must
+                // not happen on the UI thread; the refresh timer above
+                // picks up the outcome.
+                cx.background_executor()
+                    .spawn(async move {
+                        let result = pm
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .set_enabled(&file_name_for_task, checked);
+                        if let Err(e) = result {
+                            eprintln!("[plugin] toggle failed: {e:#}");
                         }
-                        cx.notify();
-                    });
-                }),
-        )
+                    })
+                    .detach();
+                // Reflect the click immediately; a later refresh
+                // corrects the row if the change did not stick.
+                entity.update(cx, |view, cx| {
+                    if let Some(row) = view
+                        .plugin_rows
+                        .iter_mut()
+                        .find(|row| row.file_name == file_name)
+                    {
+                        row.enabled = checked;
+                    }
+                    cx.notify();
+                });
+            },
+        ))
     }
 }
 
@@ -1020,19 +1065,19 @@ impl SettingsPage {
     }
 }
 
-/// Sidebar width, in the spirit of the reference layout.
-const SIDEBAR_WIDTH: f32 = 172.0;
+/// Sidebar width, matching the Industrial Desktop shell.
+const SIDEBAR_WIDTH: f32 = 200.0;
 
 /// A section heading inside a page. Long paths are kept on one line and
 /// ellipsized instead of stretching the column.
 fn section_title(text: String, pal: &themes::Palette) -> impl IntoElement {
     div().flex_shrink_0().overflow_hidden().child(
         div()
-            .text_size(px(12.0))
-            .font_weight(FontWeight::MEDIUM)
+            .text_size(px(18.0))
+            .font_weight(FontWeight::SEMIBOLD)
             .whitespace_nowrap()
             .truncate()
-            .text_color(pal.text_secondary)
+            .text_color(pal.text)
             .child(text),
     )
 }
@@ -1049,12 +1094,11 @@ fn setting_row(
         .flex_shrink_0()
         .flex()
         .items_center()
-        .gap_3()
-        .py_2()
-        .px_3()
-        .rounded_md()
+        .gap_4()
+        .py_3()
         .overflow_hidden()
-        .bg(pal.row_bg)
+        .border_b_1()
+        .border_color(pal.line_muted)
         .child(
             div()
                 .flex_1()
@@ -1065,22 +1109,78 @@ fn setting_row(
                 .overflow_hidden()
                 .child(
                     div()
-                        .text_size(px(13.0))
+                        .text_size(px(14.0))
+                        .font_weight(FontWeight::MEDIUM)
                         .whitespace_nowrap()
                         .truncate()
-                        .text_color(pal.text_primary)
+                        .text_color(pal.text)
                         .child(title.to_string()),
                 )
                 .child(
                     div()
-                        .text_size(px(11.0))
+                        .text_size(px(12.0))
                         .whitespace_nowrap()
                         .truncate()
-                        .text_color(pal.text_secondary)
+                        .text_color(pal.muted)
                         .child(hint.to_string()),
                 ),
         )
         .child(control)
+}
+
+fn feedback_color(message: &str, pal: &themes::Palette) -> Hsla {
+    if message.starts_with("已保存") || message.starts_with("已恢复默认") {
+        pal.ok
+    } else if message.starts_with("已取消") {
+        pal.muted
+    } else {
+        pal.danger
+    }
+}
+
+fn status_line(message: String, color: Hsla) -> impl IntoElement {
+    div()
+        .flex()
+        .items_center()
+        .gap_2()
+        .text_size(px(12.0))
+        .text_color(color)
+        .child(div().size(px(6.0)).flex_shrink_0().rounded_full().bg(color))
+        .child(message)
+}
+
+/// A square, shadow-free switch in the Industrial Desktop grammar. The stock
+/// gpui-component switch always paints a rounded, shadowed thumb, so the two
+/// appearance rules the design forbids would survive even with radius set to 0.
+fn industrial_switch(
+    id: impl Into<SharedString>,
+    checked: bool,
+    pal: &themes::Palette,
+    on_click: impl Fn(bool, &mut Window, &mut gpui::App) + 'static,
+) -> impl IntoElement {
+    div()
+        .id(id.into())
+        .flex_shrink_0()
+        .w(px(32.0))
+        .h(px(18.0))
+        .p(px(2.0))
+        .flex()
+        .items_center()
+        .border_1()
+        .border_color(if checked { pal.primary } else { pal.line_muted })
+        .bg(if checked {
+            pal.primary
+        } else {
+            pal.surface_muted
+        })
+        .cursor_pointer()
+        .child(
+            div()
+                .size(px(12.0))
+                .ml(if checked { px(12.0) } else { px(0.0) })
+                .bg(if checked { pal.on_primary } else { pal.text_2 }),
+        )
+        .on_click(move |_: &ClickEvent, window, cx| on_click(!checked, window, cx))
 }
 
 impl SettingsView {
@@ -1092,7 +1192,7 @@ impl SettingsView {
         let plugin_count = self.plugin_rows.len();
         let entity = cx.entity();
 
-        let mut nav = div().flex().flex_col().gap_1().px_2().pb_2();
+        let mut nav = div().flex().flex_col().gap_1().px_2().pb_3();
         for page in SettingsPage::ALL {
             let active = page == selected;
             let count = match page {
@@ -1109,27 +1209,24 @@ impl SettingsView {
                     .items_center()
                     .justify_between()
                     .gap_2()
-                    .px_3()
-                    .py_2()
-                    .rounded_md()
+                    .px(px(10.0))
+                    .py(px(5.0))
                     .cursor_pointer()
-                    .when(active, |row| row.bg(pal.row_bg))
-                    .hover(|row| row.bg(pal.hover_bg))
+                    .when(active, |row| row.bg(pal.selected))
+                    .when(!active, |row| row.hover(|row| row.bg(pal.hover)))
                     .child(
                         div()
-                            .text_size(px(13.0))
-                            .text_color(if active {
-                                pal.text_primary
-                            } else {
-                                pal.text_secondary
-                            })
+                            .text_size(px(15.0))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(if active { pal.text } else { pal.text_2 })
                             .child(page.label()),
                     )
                     .children(count.filter(|n| *n > 0).map(|n| {
                         div()
                             .flex_shrink_0()
                             .text_size(px(11.0))
-                            .text_color(pal.text_secondary)
+                            .font_family("Menlo")
+                            .text_color(pal.muted)
                             .child(n.to_string())
                     }))
                     .on_click(move |_, _, cx| {
@@ -1147,28 +1244,35 @@ impl SettingsView {
             .h_full()
             .flex()
             .flex_col()
+            .bg(pal.bg)
             .border_r_1()
-            .border_color(pal.card_border)
+            .border_color(pal.line)
             .child(
-                div().flex_shrink_0().px_4().py_3().child(
-                    div()
-                        .flex()
-                        .items_baseline()
-                        .gap_2()
-                        .child(
-                            div()
-                                .text_size(px(15.0))
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(pal.text_primary)
-                                .child("Touchery"),
-                        )
-                        .child(
-                            div()
-                                .text_size(px(11.0))
-                                .text_color(pal.text_secondary)
-                                .child(env!("CARGO_PKG_VERSION")),
-                        ),
-                ),
+                div()
+                    .flex_shrink_0()
+                    .px(px(18.0))
+                    .pt(px(16.0))
+                    .pb_4()
+                    .child(
+                        div()
+                            .flex()
+                            .items_baseline()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .text_size(px(18.0))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(pal.text)
+                                    .child("Touchery"),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(10.0))
+                                    .font_family("Menlo")
+                                    .text_color(pal.muted)
+                                    .child(env!("CARGO_PKG_VERSION")),
+                            ),
+                    ),
             )
             .child(nav)
     }
@@ -1182,22 +1286,23 @@ impl SettingsView {
             .items_center()
             .justify_between()
             .gap_3()
-            .px_5()
-            .py_3()
+            .h(px(38.0))
+            .px_6()
+            .bg(pal.surface)
             .border_b_1()
-            .border_color(pal.card_border)
+            .border_color(pal.line)
             .child(
                 div()
-                    .text_size(px(14.0))
+                    .text_size(px(12.0))
                     .font_weight(FontWeight::MEDIUM)
-                    .text_color(pal.text_primary)
+                    .text_color(pal.text_2)
                     .child(self.page.label()),
             )
             .child(
                 div()
                     .flex_shrink_0()
                     .text_size(px(12.0))
-                    .text_color(pal.text_secondary)
+                    .text_color(pal.muted)
                     .child(crate::hotkey::format_hotkey(&self.hotkey)),
             )
     }
@@ -1210,18 +1315,20 @@ impl SettingsView {
             pal,
             "登录时自动启动",
             "通过用户 LaunchAgent 实现；移动应用位置后需重新开启",
-            Switch::new("launch-at-login")
-                .flex_shrink_0()
-                .checked(launch_enabled)
-                .on_click(move |checked: &bool, _window, cx| {
-                    let result = crate::autostart::set_enabled(*checked);
+            industrial_switch(
+                "launch-at-login",
+                launch_enabled,
+                pal,
+                move |checked, _window, cx| {
+                    let result = crate::autostart::set_enabled(checked);
                     entity.update(cx, |_, cx| {
                         if let Err(e) = result {
                             eprintln!("[autostart] failed: {e:#}");
                         }
                         cx.notify();
                     });
-                }),
+                },
+            ),
         );
 
         let config = crate::config::Config::load();
@@ -1230,12 +1337,13 @@ impl SettingsView {
             pal,
             "输入法支持",
             "打开后唤起会临时取得前台，系统输入法（中文/日文等）才能在输入框组字；关闭则不占用前台（启动器本来就在前台时会把键盘交还给上一个应用），中文输入法无法在启动器里组字；下次唤起生效",
-            Switch::new("ime-toggle")
-                .flex_shrink_0()
-                .checked(config.ime)
-                .on_click(move |checked: &bool, _window, cx| {
+            industrial_switch(
+                "ime-toggle",
+                config.ime,
+                pal,
+                move |checked, _window, cx| {
                     let result = crate::config::modify(|config| {
-                        config.ime = *checked;
+                        config.ime = checked;
                     });
                     entity.update(cx, |_, cx| {
                         if let Err(e) = result {
@@ -1243,7 +1351,8 @@ impl SettingsView {
                         }
                         cx.notify();
                     });
-                }),
+                },
+            ),
         );
 
         let apps_only = config.apps_only;
@@ -1252,12 +1361,13 @@ impl SettingsView {
             pal,
             "仅搜索应用程序",
             "只索引 Application 文件夹内的应用，排除系统深处的 helper；下次唤起生效",
-            Switch::new("apps-only-toggle")
-                .flex_shrink_0()
-                .checked(apps_only)
-                .on_click(move |checked: &bool, _window, cx| {
+            industrial_switch(
+                "apps-only-toggle",
+                apps_only,
+                pal,
+                move |checked, _window, cx| {
                     let result = crate::config::modify(|config| {
-                        config.apps_only = *checked;
+                        config.apps_only = checked;
                     });
                     entity.update(cx, |_, cx| {
                         if let Err(e) = result {
@@ -1265,7 +1375,8 @@ impl SettingsView {
                         }
                         cx.notify();
                     });
-                }),
+                },
+            ),
         );
 
         vec![
@@ -1273,10 +1384,21 @@ impl SettingsView {
                 .flex_shrink_0()
                 .flex()
                 .flex_col()
-                .gap_2()
+                .gap_4()
                 .child(section_title("启动与索引".to_string(), pal))
-                .child(launch_row)
-                .child(apps_only_row)
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .child(launch_row)
+                        .child(apps_only_row),
+                )
+                .into_any_element(),
+            div()
+                .flex_shrink_0()
+                .flex()
+                .flex_col()
+                .gap_4()
                 .child(section_title("输入".to_string(), pal))
                 .child(ime_row)
                 .into_any_element(),
@@ -1286,80 +1408,84 @@ impl SettingsView {
     /// 快捷键: record a new global shortcut.
     fn page_hotkey(&self, pal: &themes::Palette, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let hotkey_display = crate::hotkey::format_hotkey(&self.hotkey);
+        let recording = self.recording;
+        let current = div()
+            .flex_shrink_0()
+            .flex()
+            .items_center()
+            .h(px(30.0))
+            .px_3()
+            .border_1()
+            .border_color(if recording { pal.text } else { pal.line })
+            .bg(pal.surface_muted)
+            .font_family("Menlo")
+            .text_size(px(12.0))
+            .text_color(pal.text)
+            .child(if recording {
+                "录制中…".to_string()
+            } else {
+                hotkey_display
+            });
+
         let row = div()
             .flex_shrink_0()
             .flex()
             .items_center()
             .flex_wrap()
             .gap_3()
-            .py_2()
-            .px_3()
-            .rounded_md()
-            .overflow_hidden()
-            .bg(pal.row_bg)
-            .child(
-                div()
-                    .flex_shrink_0()
-                    .px_3()
-                    .py_1()
-                    .rounded_md()
-                    .bg(pal.input_bg)
-                    .border_1()
-                    .border_color(if self.recording {
-                        pal.accent_info
-                    } else {
-                        pal.input_border
-                    })
-                    .text_size(px(13.0))
-                    .text_color(pal.text_primary)
-                    .child(if self.recording {
-                        "录制中…".to_string()
-                    } else {
-                        hotkey_display
-                    }),
-            )
+            .py_3()
+            .border_b_1()
+            .border_color(pal.line_muted)
+            .child(current)
             .child(
                 Button::new("record")
-                    .label(if self.recording {
+                    .label(if recording {
                         "取消"
                     } else {
                         "修改快捷键"
                     })
-                    .when(self.recording, |button| button.primary())
+                    .when(recording, |button| button.primary())
+                    .when(!recording, |button| button.outline())
+                    .hover(move |style| {
+                        let foreground = if recording { pal.on_primary } else { pal.text };
+                        let border = if recording {
+                            pal.primary_hover
+                        } else {
+                            pal.text_2
+                        };
+                        style.text_color(foreground).border_color(border)
+                    })
                     .on_click(cx.listener(Self::start_recording)),
             );
 
-        let mut rows: Vec<AnyElement> = vec![
+        vec![
             div()
                 .flex_shrink_0()
                 .flex()
                 .flex_col()
-                .gap_2()
+                .gap_4()
                 .child(section_title("启动器快捷键".to_string(), pal))
-                .child(row)
-                .children(self.saved_at.clone().map(|msg| {
+                .child(
                     div()
-                        .text_size(px(12.0))
-                        .text_color(pal.accent_info)
-                        .child(msg)
-                }))
-                .children(crate::hotkey_error(cx).map(|msg| {
-                    div()
-                        .text_size(px(12.0))
-                        .text_color(pal.accent_error)
-                        .child(msg)
-                }))
+                        .flex()
+                        .flex_col()
+                        .gap_3()
+                        .child(row)
+                        .children(self.saved_at.as_ref().map(|msg| {
+                            status_line(msg.clone(), feedback_color(msg, pal))
+                        }))
+                        .children(
+                            crate::hotkey_error(cx).map(|msg| status_line(msg, pal.danger)),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(12.0))
+                                .text_color(pal.muted)
+                                .child("至少一个 ⌘/⌥/⌃ 修饰键；⇧ 单独使用会拦截普通大写输入。若与其他应用冲突，注册失败会显示在上面并恢复原快捷键"),
+                        ),
+                )
                 .into_any_element(),
-        ];
-        rows.push(
-            div()
-                .flex_shrink_0()
-                .text_size(px(11.0))
-                .text_color(pal.text_secondary)
-                .child("至少一个 ⌘/⌥/⌃ 修饰键；⇧ 单独使用会拦截普通大写输入。若与其他应用冲突，注册失败会显示在上面并恢复原快捷键")
-                .into_any_element(),
-        );
-        rows
+        ]
     }
 
     /// 搜索: how the launcher matches and how much habit counts.
@@ -1369,11 +1495,12 @@ impl SettingsView {
             .flex_shrink_0()
             .flex()
             .flex_col()
-            .gap_3()
+            .gap_0()
             .child(
                 div()
-                    .text_size(px(11.0))
-                    .text_color(pal.text_secondary)
+                    .pb_3()
+                    .text_size(px(12.0))
+                    .text_color(pal.muted)
                     .child("单位与打分一致：1000 = 满分（词首或连续匹配）。拖动即时生效，下次输入即按新参数排序"),
             )
             .child(self.render_knob(
@@ -1433,15 +1560,16 @@ impl SettingsView {
                     .child(
                         Button::new("tuning-reset")
                             .label("恢复默认")
+                            .outline()
+                            .hover(|style| {
+                                style.text_color(pal.text).border_color(pal.text_2)
+                            })
                             .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {
                                 view.reset_tuning(window, cx);
                             })),
                     )
-                    .children(self.tuning_saved_at.clone().map(|msg| {
-                        div()
-                            .text_size(px(12.0))
-                            .text_color(pal.accent_info)
-                            .child(msg)
+                    .children(self.tuning_saved_at.as_ref().map(|msg| {
+                        status_line(msg.clone(), feedback_color(msg, pal))
                     })),
             );
 
@@ -1450,7 +1578,7 @@ impl SettingsView {
                 .flex_shrink_0()
                 .flex()
                 .flex_col()
-                .gap_2()
+                .gap_4()
                 .child(section_title("排序与容错".to_string(), pal))
                 .child(knobs)
                 .into_any_element(),
@@ -1462,13 +1590,15 @@ impl SettingsView {
         let rows = self.usage_rows(cx);
         let count = crate::usage_store(cx).count();
 
-        let mut list = div().flex_shrink_0().flex().flex_col().gap_1();
+        let mut list = div().flex_shrink_0().flex().flex_col();
         if rows.is_empty() {
             list = list.child(
                 div()
-                    .py_2()
-                    .text_size(px(12.0))
-                    .text_color(pal.text_secondary)
+                    .py_8()
+                    .border_b_1()
+                    .border_color(pal.line_muted)
+                    .text_size(px(13.0))
+                    .text_color(pal.muted)
                     .child("还没有记录，从启动器打开应用后就会出现"),
             );
         } else {
@@ -1479,18 +1609,18 @@ impl SettingsView {
                         .flex()
                         .items_center()
                         .gap_3()
-                        .py_2()
-                        .px_3()
-                        .rounded_md()
+                        .py_3()
                         .overflow_hidden()
-                        .bg(pal.row_bg)
+                        .border_b_1()
+                        .border_color(pal.line_muted)
                         .child(
                             div().flex_1().min_w(px(0.)).overflow_hidden().child(
                                 div()
-                                    .text_size(px(13.0))
+                                    .text_size(px(15.0))
+                                    .font_weight(FontWeight::MEDIUM)
                                     .whitespace_nowrap()
                                     .truncate()
-                                    .text_color(pal.text_primary)
+                                    .text_color(pal.text)
                                     .child(row.display.clone()),
                             ),
                         )
@@ -1498,8 +1628,9 @@ impl SettingsView {
                             div()
                                 .flex_shrink_0()
                                 .text_size(px(11.0))
+                                .font_family("Menlo")
                                 .whitespace_nowrap()
-                                .text_color(pal.text_secondary)
+                                .text_color(pal.muted)
                                 .child(format!("{} 次 · {}", row.count, row.age)),
                         ),
                 );
@@ -1511,23 +1642,29 @@ impl SettingsView {
                 .flex_shrink_0()
                 .flex()
                 .flex_col()
-                .gap_2()
-                .child(section_title(
-                    format!("习惯最强的应用（共 {count} 条）"),
-                    pal,
-                ))
+                .gap_4()
+                .child(section_title("使用记录".to_string(), pal))
                 .child(
                     div()
-                        .text_size(px(11.0))
-                        .text_color(pal.text_secondary)
-                        .child("打开启动器时按习惯排序：用得越多、越近，越靠前；相似度差距较大时仍以文本匹配为准"),
+                        .text_size(px(12.0))
+                        .text_color(pal.muted)
+                        .child(format!("共 {count} 条记录。启动器按习惯排序：用得越多、越近，越靠前；相似度差距较大时仍以文本匹配为准")),
                 )
                 .child(list)
                 .child(
-                    div().flex().items_center().gap_3().child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_4()
+                        .child(
                         Button::new("usage-clear")
                             .label("清除使用记录")
-                            .danger()
+                            .outline()
+                            .text_color(pal.danger)
+                            .hover(|style| {
+                                style.text_color(pal.danger).border_color(pal.danger)
+                            })
                             .on_click(cx.listener(|_view, _: &ClickEvent, _window, cx| {
                                 match crate::usage_store(cx).clear() {
                                     Ok(()) => {}
@@ -1537,13 +1674,16 @@ impl SettingsView {
                                 }
                                 cx.notify();
                             })),
-                    ),
-                )
-                .child(
-                    div()
-                        .text_size(px(11.0))
-                        .text_color(pal.text_secondary)
-                        .child("文件: ~/Library/Application Support/touchery/usage.json"),
+                        )
+                        .child(
+                            div()
+                                .flex_shrink()
+                                .text_size(px(11.0))
+                                .font_family("Menlo")
+                                .text_color(pal.muted)
+                                .truncate()
+                                .child("~/Library/Application Support/touchery/usage.json"),
+                        ),
                 )
                 .into_any_element(),
         ]
@@ -1557,7 +1697,7 @@ impl SettingsView {
         let mut list = div().flex_shrink_0().flex().flex_col().gap_2();
         list = list.child(self.render_theme_row(
             "builtin",
-            "内置主题（自动亮暗色）",
+            "Industrial Desktop（随系统深浅色）",
             active_stem.is_none(),
             pal,
             None,
@@ -1579,11 +1719,26 @@ impl SettingsView {
                 .flex_shrink_0()
                 .flex()
                 .flex_col()
-                .gap_2()
-                .child(section_title(
-                    "主题 — 目录: ~/Library/Application Support/touchery/themes".to_string(),
-                    pal,
-                ))
+                .gap_4()
+                .child(section_title("主题".to_string(), pal))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .child(
+                            div().text_size(px(12.0)).text_color(pal.muted).child(
+                                "默认主题严格使用黑白灰；放置自定义 .lua 主题后可在此切换。",
+                            ),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(11.0))
+                                .font_family("Menlo")
+                                .text_color(pal.muted)
+                                .child("~/Library/Application Support/touchery/themes"),
+                        ),
+                )
                 .child(list)
                 .into_any_element(),
         ]
@@ -1615,11 +1770,10 @@ impl SettingsView {
             .flex()
             .items_center()
             .gap_3()
-            .py_2()
-            .px_3()
-            .rounded_md()
-            .bg(pal.row_bg)
+            .py_3()
             .overflow_hidden()
+            .border_b_1()
+            .border_color(pal.line_muted)
             .child(
                 div()
                     .flex_1()
@@ -1630,26 +1784,28 @@ impl SettingsView {
                     .overflow_hidden()
                     .child(
                         div()
-                            .text_size(px(13.0))
+                            .text_size(px(15.0))
+                            .font_weight(FontWeight::MEDIUM)
                             .whitespace_nowrap()
                             .truncate()
-                            .text_color(pal.text_primary)
+                            .text_color(pal.text)
                             .child(title),
                     )
                     .child(
                         div()
                             .text_size(px(11.0))
+                            .font_family("Menlo")
                             .whitespace_nowrap()
                             .truncate()
-                            .text_color(pal.text_secondary)
+                            .text_color(pal.muted)
                             .child(file_name.clone()),
                     )
                     .child(
                         div()
-                            .text_size(px(11.0))
+                            .text_size(px(12.0))
                             .whitespace_nowrap()
                             .truncate()
-                            .text_color(pal.accent_error)
+                            .text_color(pal.danger)
                             .child(details),
                     ),
             )
@@ -1657,8 +1813,8 @@ impl SettingsView {
                 div()
                     .id(SharedString::from(format!("legacy-reveal-{file_name}")))
                     .flex_shrink_0()
-                    .text_size(px(11.0))
-                    .text_color(pal.accent_info)
+                    .text_size(px(12.0))
+                    .text_color(pal.link)
                     .cursor_pointer()
                     .hover(|style| style.underline())
                     .on_click(move |_, _, cx: &mut App| {
@@ -1679,7 +1835,18 @@ impl SettingsView {
             .child(
                 Button::new(SharedString::from(format!("legacy-delete-{file_name}")))
                     .label(if armed { "确认删除" } else { "删除" })
-                    .when(armed, |button| button.danger())
+                    .compact()
+                    .when(armed, |button| button.outline())
+                    .when(!armed, |button| button.ghost())
+                    .text_color(pal.danger)
+                    .hover(|style| {
+                        let style = style.text_color(pal.danger);
+                        if armed {
+                            style.border_color(pal.danger)
+                        } else {
+                            style.bg(pal.hover)
+                        }
+                    })
                     .on_click(cx.listener(move |view, _: &ClickEvent, _window, cx| {
                         view.request_delete(&delete_name, cx);
                     })),
@@ -1690,13 +1857,15 @@ impl SettingsView {
     fn page_plugins(&self, pal: &themes::Palette, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let plugins = self.plugin_rows.clone();
         let legacy = self.legacy_rows.clone();
-        let mut list = div().flex_shrink_0().flex().flex_col().gap_2();
+        let mut list = div().flex_shrink_0().flex().flex_col();
         if plugins.is_empty() {
             list = list.child(
                 div()
-                    .py_3()
-                    .text_size(px(12.0))
-                    .text_color(pal.text_secondary)
+                    .py_8()
+                    .border_b_1()
+                    .border_color(pal.line_muted)
+                    .text_size(px(13.0))
+                    .text_color(pal.muted)
                     .child("暂无插件，将 .lua 文件放入上述目录后重启应用"),
             );
         } else {
@@ -1710,39 +1879,49 @@ impl SettingsView {
                 .flex_shrink_0()
                 .flex()
                 .flex_col()
-                .gap_2()
-                .child(section_title(format!("插件 ({})", plugins.len()), pal))
+                .gap_4()
+                .child(section_title("插件".to_string(), pal))
                 .child(
                     div()
-                        .text_size(px(11.0))
-                        .text_color(pal.text_secondary)
-                        .child("目录: ~/Library/Application Support/touchery/plugins"),
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .child(
+                            div()
+                                .text_size(px(12.0))
+                                .text_color(pal.muted)
+                                .child(format!(
+                                    "共 {} 个插件。选择 .lua 文件安装，安装后立即生效。",
+                                    plugins.len()
+                                )),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(11.0))
+                                .font_family("Menlo")
+                                .text_color(pal.muted)
+                                .child("~/Library/Application Support/touchery/plugins"),
+                        ),
                 )
                 .child(
                     div()
                         .flex()
                         .items_center()
                         .gap_3()
-                        .child(Button::new("plugin-install").label("安装插件…").on_click(
-                            cx.listener(|view, _: &ClickEvent, _window, cx| {
-                                view.install_plugin_from_picker(cx);
-                            }),
-                        ))
                         .child(
-                            div()
-                                .text_size(px(11.0))
-                                .text_color(pal.text_secondary)
-                                .child("选择 .lua 文件安装，安装后立即生效"),
+                            Button::new("plugin-install")
+                                .label("安装插件…")
+                                .outline()
+                                .hover(|style| style.text_color(pal.text).border_color(pal.text_2))
+                                .on_click(cx.listener(|view, _: &ClickEvent, _window, cx| {
+                                    view.install_plugin_from_picker(cx);
+                                })),
                         )
                         .children(self.install_status_shown.as_ref().map(|status| {
-                            div()
-                                .text_size(px(11.0))
-                                .text_color(if status.failed {
-                                    pal.accent_error
-                                } else {
-                                    pal.accent_ok
-                                })
-                                .child(status.message.clone())
+                            status_line(
+                                status.message.clone(),
+                                if status.failed { pal.danger } else { pal.ok },
+                            )
                         })),
                 )
                 .child(list)
@@ -1754,17 +1933,15 @@ impl SettingsView {
                 .flex_shrink_0()
                 .flex()
                 .flex_col()
-                .gap_2()
-                .child(section_title(
-                    format!("不兼容 ({}) — 已移入 legacy/，建议删除", legacy.len()),
-                    pal,
-                ))
+                .gap_4()
+                .child(section_title("不兼容的插件".to_string(), pal))
                 .child(
                     div()
-                        .text_size(px(11.0))
-                        .text_color(pal.text_secondary)
+                        .text_size(px(12.0))
+                        .text_color(pal.muted)
                         .child(format!(
-                            "它们声明的 Touchery 版本区间不包含当前版本 {}，因此不会被加载；区间重新匹配时会自动移回原位置",
+                            "{} 个插件已移入 legacy/，建议删除。它们声明的 Touchery 版本区间不包含当前版本 {}，因此不会被加载；区间重新匹配时会自动移回原位置。",
+                            legacy.len(),
                             crate::plugins::APP_VERSION
                         )),
                 );
@@ -1797,7 +1974,7 @@ impl Render for SettingsView {
             .size_full()
             .w_full()
             .flex()
-            .bg(pal.panel_bg)
+            .bg(pal.bg)
             .child(self.render_sidebar(&pal, cx))
             .child(
                 div()
@@ -1812,12 +1989,19 @@ impl Render for SettingsView {
                             .id("settings-content")
                             .flex_1()
                             .min_h(px(0.))
-                            .flex()
-                            .flex_col()
-                            .gap_4()
-                            .p_5()
+                            .px(px(32.0))
+                            .pt(px(28.0))
+                            .pb(px(40.0))
                             .overflow_y_scroll()
-                            .children(rows),
+                            .child(
+                                div()
+                                    .w_full()
+                                    .max_w(px(1080.0))
+                                    .flex()
+                                    .flex_col()
+                                    .gap_8()
+                                    .children(rows),
+                            ),
                     ),
             )
     }

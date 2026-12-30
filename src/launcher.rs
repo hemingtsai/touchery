@@ -6,7 +6,7 @@ use gpui::prelude::*;
 use gpui::*;
 use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::list::{List, ListDelegate, ListItem, ListState};
-use gpui_component::{IndexPath, Sizable as _};
+use gpui_component::{ActiveTheme as _, IndexPath, Sizable as _};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -178,6 +178,9 @@ pub struct LauncherDelegate {
     /// The query carried the new-instance prefix, so the next launch asks for
     /// another instance.
     new_instance: bool,
+    /// The list owns selection, but the row needs it too so it can draw the
+    /// 2px leading edge that separates selection from hover in the design.
+    selected_row: Option<usize>,
 }
 
 impl LauncherDelegate {
@@ -293,30 +296,37 @@ impl ListDelegate for LauncherDelegate {
             } => format!("{}:{}", plugin_label, item.title),
         };
         let pal = themes::palette(cx);
+        let selected = self.selected_row == Some(ix.row);
         Some(
-            ListItem::new(ix).child(
+            ListItem::new(ix).p_0().child(
                 div()
+                    .w_full()
+                    .relative()
                     .flex()
                     .items_center()
+                    .h(px(40.0))
                     .px_4()
-                    .py_2()
-                    .rounded_md()
-                    .child(
-                        div()
-                            .text_size(px(14.0))
-                            .text_color(pal.text_primary)
-                            .child(text),
-                    ),
+                    .border_b_1()
+                    .border_color(pal.line_muted)
+                    .child(div().absolute().top_0().bottom_0().left_0().w(px(2.0)).bg(
+                        if selected {
+                            pal.text
+                        } else {
+                            gpui::transparent_black()
+                        },
+                    ))
+                    .child(div().text_size(px(15.0)).text_color(pal.text).child(text)),
             ),
         )
     }
 
     fn set_selected_index(
         &mut self,
-        _ix: Option<IndexPath>,
+        ix: Option<IndexPath>,
         _window: &mut Window,
         _cx: &mut Context<ListState<Self>>,
     ) {
+        self.selected_row = ix.map(|ix| ix.row);
     }
 
     fn perform_search(
@@ -338,6 +348,21 @@ impl ListDelegate for LauncherDelegate {
     }
 
     fn cancel(&mut self, _window: &mut Window, _cx: &mut Context<ListState<Self>>) {}
+
+    fn render_empty(
+        &mut self,
+        _window: &mut Window,
+        cx: &mut Context<ListState<Self>>,
+    ) -> impl IntoElement {
+        div()
+            .size_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_size(px(13.0))
+            .text_color(cx.theme().muted_foreground)
+            .child("没有匹配结果")
+    }
 }
 
 impl LauncherView {
@@ -376,6 +401,7 @@ impl LauncherView {
             windows: Vec::new(),
             windows_untitled: false,
             new_instance: false,
+            selected_row: None,
         };
 
         let list = cx.new(|cx| ListState::new(delegate, window, cx).selectable(true));
@@ -819,11 +845,10 @@ impl Render for LauncherView {
             // Secondary-input mode only shows the input box; shrink the card
             // to fit so there is no dead space below.
             .when(matches!(mode, Mode::SubInput { .. }), |card| card.h_auto())
-            .rounded_lg()
-            .bg(pal.card_bg)
+            .bg(pal.surface)
             .border_1()
-            .border_color(pal.card_border)
-            .shadow_lg()
+            .border_color(pal.line)
+            .shadow_md()
             .overflow_hidden();
 
         match mode {
@@ -833,26 +858,50 @@ impl Render for LauncherView {
                     .flex_col()
                     // Search bar with leading icon.
                     .child(
-                        div().p_3().pb_2().child(
-                            Input::new(&self.query_input)
-                                .w_full()
-                                .prefix(
-                                    svg()
-                                        .path("icons/search.svg")
-                                        .text_color(pal.text_secondary)
-                                        .size_4(),
-                                )
-                                .large(),
-                        ),
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .h(px(56.0))
+                            .px_4()
+                            .border_b_1()
+                            .border_color(pal.line)
+                            .child(
+                                svg()
+                                    .path("icons/search.svg")
+                                    .text_color(pal.muted)
+                                    .size_4(),
+                            )
+                            .child(
+                                Input::new(&self.query_input)
+                                    .flex_1()
+                                    .appearance(false)
+                                    .bordered(false)
+                                    .focus_bordered(false)
+                                    .px_0()
+                                    .large(),
+                            ),
                     );
 
                 if let Some(error) = self.launch_error.clone() {
                     root = root.child(
                         div()
+                            .flex()
+                            .items_center()
+                            .gap_2()
                             .px_4()
-                            .pb_2()
+                            .py_2()
+                            .border_b_1()
+                            .border_color(pal.line_muted)
+                            .child(
+                                div()
+                                    .size(px(6.0))
+                                    .flex_shrink_0()
+                                    .rounded_full()
+                                    .bg(pal.danger),
+                            )
                             .text_size(px(12.0))
-                            .text_color(pal.accent_error)
+                            .text_color(pal.danger)
                             .child(error),
                     );
                 }
@@ -870,15 +919,28 @@ impl Render for LauncherView {
             } => {
                 root = root.flex().flex_col().child(
                     div()
-                        .px_5()
+                        .px_4()
                         .py_4()
                         .flex()
                         .flex_col()
-                        .gap_2()
+                        .gap_3()
                         .text_size(px(12.0))
-                        .text_color(pal.text_secondary)
-                        .child(format!("↳ {}:{} — 二级输入，Esc 返回", plugin_name, title))
-                        .child(Input::new(&self.sub_input).w_full().large()),
+                        .text_color(pal.muted)
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .gap_3()
+                                .child(format!("{plugin_name}:{title} · 二级输入"))
+                                .child("Esc 返回"),
+                        )
+                        .child(
+                            Input::new(&self.sub_input)
+                                .w_full()
+                                .large()
+                                .text_color(pal.text),
+                        ),
                 );
             }
         }
@@ -916,6 +978,7 @@ mod tests {
             windows: Vec::new(),
             windows_untitled: false,
             new_instance: false,
+            selected_row: None,
         }
     }
 
